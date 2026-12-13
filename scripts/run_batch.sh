@@ -73,6 +73,29 @@ else
   echo "HF_TOKEN: present (diarization enabled)"
 fi
 
+# --- Whisper language: default 'en', printed, overridable ---------------------
+# SCAR (2026-10-07 Shugendo; re-proven 2026-12-13 on a bilingual seminar
+# recording). whisperx detects ONE language for the WHOLE FILE from the
+# opening seconds. A Tibetan or Hungarian narrator intro latches auto-detect and
+# the entire file is then DECODED as that language -- including the English
+# teaching, rendered as fluent-looking gibberish that still counts as words. The
+# result reads like a real transcript, so the failure is invisible from the text.
+#
+# Measured consequence: "2730 of 3171 words Hungarian" was reported as a fact
+# about the AUDIO. It was a fact about the DECODE. Only after forcing 'en' did
+# the real split (1798 English / 1290 other) appear.
+#
+# Forcing the language is not a preference here; it removes the latch. It is a
+# DEFAULT rather than an absolute because a genuinely Tibetan-only recording
+# needs 'bo' -- overriding is expected, silence is not.
+#   Override:  DHARMA_WHISPER_LANGUAGE=bo scripts/run_batch.sh ...
+if [[ -z "${DHARMA_WHISPER_LANGUAGE:-}" ]]; then
+  export DHARMA_WHISPER_LANGUAGE=en
+  echo "WHISPER_LANGUAGE: 'en'  (DEFAULT -- override with DHARMA_WHISPER_LANGUAGE=<code>)"
+else
+  echo "WHISPER_LANGUAGE: '${DHARMA_WHISPER_LANGUAGE}'  (explicit)"
+fi
+
 # --- Launch -------------------------------------------------------------------
 # ${PIPESTATUS[0]} captures python's exit code, NOT tee's — a pipe makes `$?`
 # report the last command in the pipeline.
