@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 
 URL = "http://127.0.0.1:65316"
-KEY = "1798b37a9edbe3c1a900bafe65d46a57f048c836"
+KEY = Path("/home/guan/.pptok").read_text().strip()  # rotated 2026-12-17; never inline a token
 PROJ = Path("/home/guan/src/dharma-transcribe")
 CREATED = "2026-11-08"
 

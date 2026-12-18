@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+#
+# pre-commit: sweep the STAGED set for committed credentials before they are written.
+#
+# Two arms, because they catch different things:
+#   1. CREDENTIAL PATTERNS (always present) — scripts/opsec-cred-scan.py. This is the
+#      arm that catches a token. Added 2026-12-17 after a live API token sat at HEAD
+#      of a public repo for five and a half weeks: the marker scanner below it had
+#      no credential rule, so no gate could have seen it.
+#   2. PRIVATE-MARKER SWEEP — scripts/opsec-preflight.sh, where the repo carries one.
+#      It reads its marker list from OPSEC_MARKERS or a gitignored file; a missing
+#      list fails loudly by design (never a silent pass).
+#
+# Contract (git help githooks): pre-commit takes NO parameters; it cannot see the
+# pending commit message — that surface belongs to commit-msg.
+#
+# Bypass deliberately with: git commit --no-verify  (use sparingly, say why).
+
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+
+SCAN="$ROOT/scripts/opsec-cred-scan.py"
+if [ -f "$SCAN" ]; then
+    if ! python3 "$SCAN" --staged --quiet; then
+        echo ""
+        echo "opsec gate: commit BLOCKED — credential pattern in the staged set above."
+        echo "  Use an env var, a mode-600 file, or a gitignored path instead of a literal."
+        echo "  Deliberate bypass: git commit --no-verify"
+        exit 1
+    fi
+else
+    echo "opsec gate: WARNING — scripts/opsec-cred-scan.py is missing; the credential arm did NOT run." >&2
+fi
+
+GATE="$ROOT/scripts/opsec-preflight.sh"
+if [ -x "$GATE" ]; then
+    if ! "$GATE" --staged-only --quiet; then
+        echo ""
+        echo "opsec-preflight: commit BLOCKED — markers in the staged set above."
+        echo "  Fix the text, then retry. To bypass deliberately: git commit --no-verify"
+        exit 1
+    fi
+fi
+exit 0
